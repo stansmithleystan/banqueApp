@@ -1,0 +1,81 @@
+import { useCallback, useMemo, useState } from 'react'
+import { eur, summary } from '@shared/budget'
+import { useBudget } from './hooks/useBudget'
+import Cover from './components/Cover'
+import Hero from './components/Hero'
+import EntryList from './components/EntryList'
+import Savings from './components/Savings'
+import Rule from './components/Rule'
+import Tips from './components/Tips'
+
+export default function App() {
+  const [cover, setCover] = useState(true)
+  const hideCover = useCallback(() => setCover(false), [])
+  const { state, status, update, remove, add, setGoal, loadDemo } = useBudget()
+  const sum = useMemo(() => summary(state), [state])
+  const [focusId, setFocusId] = useState(null)
+  const [confirmDemo, setConfirmDemo] = useState(false)
+
+  const onDemo = () => {
+    if ((state.incomes.length || state.charges.length) && !confirmDemo) return setConfirmDemo(true)
+    setConfirmDemo(false)
+    loadDemo()
+  }
+
+  return (
+    <>
+      {cover && <Cover onDone={hideCover} />}
+
+      <Hero sum={sum} />
+
+      <main className="forms">
+        <div className="wrap">
+          <section>
+            <h2>Revenus du mois</h2>
+            <p className="hint">Salaire net, aides, primes… tout ce qui rentre chaque mois.</p>
+            <EntryList
+              items={state.incomes}
+              placeholder="Ex. Salaire"
+              empty="Aucun revenu pour l'instant."
+              onChange={(id, patch) => update('incomes', id, patch)}
+              onRemove={(id) => remove('incomes', id)}
+              focusId={focusId}
+            />
+            <div className="add">
+              <button className="ghost" onClick={() => setFocusId(add('incomes'))}>+ Ajouter un revenu</button>
+            </div>
+            <div className="tot"><span>Total revenus</span><span className="num">{eur(sum.rev)}</span></div>
+          </section>
+
+          <section>
+            <h2>Charges mensuelles</h2>
+            <p className="hint">Loyer, factures, abonnements, crédits, courses… Choisis une catégorie pour chaque charge.</p>
+            <EntryList
+              withCategory
+              items={state.charges}
+              placeholder="Ex. Loyer"
+              empty="Aucune charge pour l'instant. Ajoute ton loyer, tes factures, tes abonnements…"
+              onChange={(id, patch) => update('charges', id, patch)}
+              onRemove={(id) => remove('charges', id)}
+              focusId={focusId}
+            />
+            <div className="add">
+              <button className="ghost" onClick={() => setFocusId(add('charges'))}>+ Ajouter une charge</button>
+              <button className="ghost" onClick={onDemo}>{confirmDemo ? 'Remplacer mes données ?' : 'Charger un exemple'}</button>
+            </div>
+            <div className="tot"><span>Total charges</span><span className="num">{eur(sum.chg)}</span></div>
+          </section>
+        </div>
+      </main>
+
+      <section className="save">
+        <div className="wrap">
+          <Savings sum={sum} setGoal={setGoal} />
+          <Rule rule={sum.rule} />
+        </div>
+      </section>
+
+      <Tips tips={sum.tips} status={status} />
+    </>
+  )
+}

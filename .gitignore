@@ -1,0 +1,12 @@
+# Dépendances et builds
+node_modules/
+dist/
+
+# Expo
+.expo/
+web-build/
+
+# Divers
+.DS_Store
+*.log
+.env*.local
