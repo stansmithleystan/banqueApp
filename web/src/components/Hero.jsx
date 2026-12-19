@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { eur, pct } from '@shared/budget'
 import { color } from '../color'
 import CatIcon from './CatIcon'
+import Mood from './Mood'
 
 export default function Hero({ sum }) {
   const bigRef = useRef(null)
@@ -29,6 +30,7 @@ export default function Hero({ sum }) {
             <div className="big num" ref={bigRef} aria-live="polite">{eur(sum.rest)}</div>
             <div className="sub num">{sum.rev ? `${pct(sum.rp)} de ton revenu` : 'Saisis ton revenu'}</div>
             <p className="verdict">{sum.verdict}</p>
+            <Mood sum={sum} />
           </div>
           <div>
             <div className="kp">

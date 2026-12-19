@@ -187,3 +187,12 @@ footer{color:var(--mute);font-size:13px;padding-top:24px}
  .food .wrap{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:48px;padding-block:48px}
  .food-card{position:sticky;top:24px}
 }
+
+/* ----- Personnage du reste à vivre ----- */
+.mood{margin:18px 0 0;display:flex;align-items:center;gap:6px;animation:pop .5s cubic-bezier(.2,1.4,.4,1) both}
+.mood-scene{flex:none;width:150px;perspective:600px}
+.mood-stage{transform-style:preserve-3d}
+.mood svg{display:block;width:100%;height:auto;overflow:visible}
+.bubble{position:relative;background:#fff;color:#0b0b0b;border:2.5px solid #0b0b0b;border-radius:16px;padding:10px 14px;font-weight:600;font-size:15px;line-height:1.35;box-shadow:3px 3px 0 #0b0b0b}
+.bubble::before{content:"";position:absolute;left:-11px;top:50%;margin-top:-8px;border:8px solid transparent;border-right:11px solid #0b0b0b;border-left:0}
+@media (min-width:600px){.mood-scene{width:180px}}

@@ -130,7 +130,10 @@ export function summary(state) {
     revPct: rev ? (foodTotal / rev) * 100 : 0,
   };
 
-  return { rev, chg, fixed, rest, rp, goal, ep, verdict, bar, legend, goalInfo, rule, food: foodInfo, tips: tips(rev, by, rest) };
+  // Humeur : sous 10 % du revenu (ou dans le rouge) c'est la dèche, dès 25 % c'est la fête.
+  const mood = !rev ? null : rest < 0 || rp < 10 ? 'broke' : rp >= 25 ? 'rich' : null;
+
+  return { rev, chg, fixed, rest, rp, mood, goal, ep, verdict, bar, legend, goalInfo, rule, food: foodInfo, tips: tips(rev, by, rest) };
 }
 
 export function tips(rev, by, rest) {

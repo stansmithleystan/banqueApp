@@ -16,6 +16,7 @@ import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Splash from './src/Splash';
 import CatIcon from './src/CatIcon';
+import Mood from './src/Mood';
 import { CATS, CHARGE_CATS, EMPTY, FOOD_KINDS, FOOD_PRESETS, catOf, demoState, eur, pct, sanitize, summary, uid } from './src/budget';
 
 const foodCat = (k) => CATS.find((c) => c.id === FOOD_KINDS[k].cat);
@@ -112,6 +113,7 @@ function Budget() {
             <Text style={s.big} adjustsFontSizeToFit numberOfLines={1}>{eur(sum.rest)}</Text>
             <Text style={s.sub}>{sum.rev ? `${pct(sum.rp)} de ton revenu` : 'Saisis ton revenu'}</Text>
             <Text style={s.verdict}>{sum.verdict}</Text>
+            <Mood sum={sum} />
 
             <View style={s.kp}>
               <Kpi s={s} label="Revenus" value={eur(sum.rev)} />
