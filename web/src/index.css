@@ -196,3 +196,25 @@ footer{color:var(--mute);font-size:13px;padding-top:24px}
 .bubble{position:relative;background:#fff;color:#0b0b0b;border:2.5px solid #0b0b0b;border-radius:16px;padding:10px 14px;font-weight:600;font-size:15px;line-height:1.35;box-shadow:3px 3px 0 #0b0b0b}
 .bubble::before{content:"";position:absolute;left:-11px;top:50%;margin-top:-8px;border:8px solid transparent;border-right:11px solid #0b0b0b;border-left:0}
 @media (min-width:600px){.mood-scene{width:180px}}
+
+/* ----- Cagnotte loisirs ----- */
+.fun .wrap{display:grid;gap:24px;padding-block:28px}
+.fun-list{display:grid;gap:12px}
+.fun-item{border:1.5px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:10px}
+.fun-top{display:grid;grid-template-columns:40px minmax(0,1fr) 44px;gap:8px;align-items:center}
+.fun-top .caticon{border-radius:10px}
+.fun-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fun-fields label{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--mute)}
+.fun-track{height:10px}
+.fun-track i{background:var(--green)}
+.fun-res{margin:0;font-size:15px}
+.fun-res strong{font-family:"Space Grotesk",sans-serif;font-size:18px}
+.mute{color:var(--mute)}
+.fun-card small{font-size:18px;font-weight:600}
+.fun-card .legend{margin-top:16px}
+.fun-warn{font-weight:600}
+@media (min-width:900px){
+ .fun .wrap{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:48px;padding-block:48px}
+ .fun-card{position:sticky;top:24px}
+}
+.fun-total{font-weight:700}

@@ -27,7 +27,7 @@ export default function Savings({ sum, setGoal }) {
           <>
             Épargner <strong className="num">{eur(info.ep)}</strong> par mois, soit <strong className="num">{eur(info.year)}</strong> par an.<br />
             {info.ok ? (
-              <><span className="ok">Objectif tenable</span> : après épargne, il te reste {eur(info.left)} pour vivre ({pct(info.leftPct)} du revenu).</>
+              <><span className="ok">Objectif tenable</span> : après épargne{info.fun ? ' et cagnotte loisirs' : ''}, il te reste {eur(info.left)} pour vivre ({pct(info.leftPct)} du revenu).</>
             ) : (
               <><span className="ko">Objectif trop élevé</span> pour l'instant : il manque {eur(-info.left)}. Vise {pct(info.maxPct)} maximum, ou réduis tes charges.</>
             )}

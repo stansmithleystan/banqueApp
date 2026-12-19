@@ -29,6 +29,23 @@ export const FOOD_PRESETS = [
 export const WEEKS_PER_MONTH = 52 / 12;
 const kindOf = (k) => (k === 'dehors' ? 'dehors' : 'maison');
 
+// Cagnotte loisirs : projets plaisir financés mois après mois, à côté de l'épargne.
+export const FUN_COLOR = '#d98a1f';
+export const FUN_PRESETS = [['Vacances', 800, 6], ['Concert / festival', 90, 2], ['Week-end', 250, 3], ['Cadeaux de Noël', 200, 4], ['Sortie entre amis', 60, 1]];
+const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+export const monthLabel = (inMonths, from = new Date()) => {
+  const d = new Date(from.getFullYear(), from.getMonth() + inMonths, 1);
+  return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+};
+
+export function funPlan(item) {
+  const target = num(item.target);
+  const saved = Math.min(num(item.saved), target || num(item.saved));
+  const months = Math.max(1, Math.round(num(item.months)) || 1);
+  const left = Math.max(0, target - saved);
+  return { target, saved, months, left, monthly: left / months, pct: target ? (saved / target) * 100 : 0, done: target > 0 && left === 0, when: monthLabel(months) };
+}
+
 export const REST_COLOR = '#2bb673';
 export const REST_ICON = 'PiggyBank';
 
@@ -61,7 +78,7 @@ export const eur = (v) => {
 
 export const pct = (v) => `${String(Math.round(v * 10) / 10).replace('.', ',')}\u00a0%`;
 
-export const EMPTY = { incomes: [], charges: [], food: [], foodPer: 'sem', goal: 10 };
+export const EMPTY = { incomes: [], charges: [], food: [], foodPer: 'sem', fun: [], goal: 10 };
 
 // Montant mensuel d'une ligne de bouffe selon la période choisie
 export const foodMonthly = (state, item) => num(item.a) * (state.foodPer === 'mois' ? 1 : WEEKS_PER_MONTH);
@@ -103,16 +120,20 @@ export function summary(state) {
   const bar = segs.map((s) => ({ ...s, w: (s.v / base) * 100 }));
   const legend = [...segs].sort((a, b) => b.v - a.v).map((s) => ({ ...s, p: (s.v / (rev || base)) * 100 }));
 
-  const left = rest - ep;
+  const plans = (state.fun || []).map((f) => ({ id: f.id, ...funPlan(f) }));
+  const funMonthly = plans.reduce((s, f) => s + f.monthly, 0);
+  const fun = { monthly: funMonthly, year: funMonthly * 12, plans, revPct: rev ? (funMonthly / rev) * 100 : 0, left: rest - ep - funMonthly };
+
+  const left = rest - ep - funMonthly;
   const goalInfo = rev
-    ? { ok: left >= 0, ep, year: ep * 12, left, leftPct: (left / rev) * 100, maxPct: (Math.max(0, rest) / rev) * 100 }
+    ? { ok: left >= 0, ep, year: ep * 12, fun: funMonthly, left, leftPct: (left / rev) * 100, maxPct: (Math.max(0, rest - funMonthly) / rev) * 100 }
     : null;
 
   const besoin = CATS.filter((c) => c.t === 'besoin').reduce((s, c) => s + (by[c.id] || 0), 0);
-  const envie = CATS.filter((c) => c.t === 'envie').reduce((s, c) => s + (by[c.id] || 0), 0);
+  const envie = CATS.filter((c) => c.t === 'envie').reduce((s, c) => s + (by[c.id] || 0), 0) + funMonthly;
   const rule = [
     ['Besoins (logement, factures, courses, crédits…)', besoin, 50, true],
-    ['Envies (restos, abonnements, loisirs…)', envie, 30, true],
+    ['Envies (restos, abonnements, loisirs, cagnotte…)', envie, 30, true],
     ['Épargne visée', ep, 20, false],
   ].map(([n, v, t, isMax]) => {
     const p = rev ? (v / rev) * 100 : 0;
@@ -133,10 +154,10 @@ export function summary(state) {
   // Humeur : sous 10 % du revenu (ou dans le rouge) c'est la dèche, dès 25 % c'est la fête.
   const mood = !rev ? null : rest < 0 || rp < 10 ? 'broke' : rp >= 25 ? 'rich' : null;
 
-  return { rev, chg, fixed, rest, rp, mood, goal, ep, verdict, bar, legend, goalInfo, rule, food: foodInfo, tips: tips(rev, by, rest) };
+  return { rev, chg, fixed, rest, rp, mood, goal, ep, verdict, bar, legend, goalInfo, rule, food: foodInfo, fun, tips: tips(rev, by, rest, fun) };
 }
 
-export function tips(rev, by, rest) {
+export function tips(rev, by, rest, fun = { monthly: 0 }) {
   const t = [];
   const share = (id) => (rev ? ((by[id] || 0) / rev) * 100 : 0);
   if (share('logement') > 33) t.push(['Logement au-dessus de 33 %', `Ton logement pèse ${pct(share('logement'))} du revenu. Vérifie ton droit aux APL sur caf.fr, ou envisage une colocation à terme.`]);
@@ -144,6 +165,8 @@ export function tips(rev, by, rest) {
   if (by.telecom > 30) t.push(['Forfait téléphone & box', 'Plus de 30 € par mois : les forfaits mobiles sans engagement démarrent sous 10 €. Compare avant de renouveler.']);
   if (by.assur) t.push(['Remets tes assurances en concurrence', 'Après un an, tu peux résilier assurance auto ou habitation à tout moment et souvent payer moins.']);
   if (by.credit && rev && share('credit') > 35) t.push(['Crédits trop lourds', "Tes crédits dépassent 35 % du revenu. Un conseiller ou la Banque de France peut t'aider à faire le point."]);
+  if (by.loisirs && !fun.monthly) t.push(['Crée une cagnotte loisirs', 'Plutôt que de piocher dans ton épargne pour les vacances ou un concert, mets un petit montant de côté chaque mois dans la cagnotte loisirs, sur un livret à part.']);
+  if (fun.monthly) t.push(['Un compte à part pour la cagnotte', `Programme un virement de ${eur(fun.monthly)} le jour de ta paie vers un livret dédié aux loisirs : tu profites sans culpabiliser et sans toucher à ton épargne.`]);
   if (by.loisirs) t.push(['Plafonne tes sorties', 'Fixe une enveloppe loisirs hebdomadaire en liquide ou sur une carte dédiée pour ne pas déborder.']);
   t.push(['Paie-toi en premier', "Programme un virement automatique vers ton livret le jour de ta paie : ce qui n'est pas sur le compte courant ne se dépense pas."]);
   const foodTot = (by.alim || 0) + (by.resto || 0);
@@ -167,6 +190,10 @@ export function demoState(goal = 10) {
       ['Forfait mobile', '20', 'telecom'], ['Box internet', '30', 'telecom'], ['Streaming vidéo', '14', 'abos'],
       ['Musique', '11', 'abos'], ['Salle de sport', '30', 'abos'], ['Sorties', '70', 'loisirs'],
     ].map(([n, a, cat]) => ({ id: uid(), n, a, cat })),
+    fun: [
+      { id: uid(), n: "Vacances d'été", target: '900', saved: '150', months: '6' },
+      { id: uid(), n: 'Concert', target: '80', saved: '', months: '2' },
+    ],
     foodPer: 'sem',
     food: [
       ['Courses', '50', 'maison'], ['Marché', '10', 'maison'], ['Cantine / déj', '15', 'dehors'], ['Livraison', '12', 'dehors'],
@@ -196,6 +223,7 @@ export function sanitize(d) {
     charges,
     food,
     foodPer,
+    fun: Array.isArray(d.fun) ? d.fun.map((x) => ({ id: x.id || uid(), n: String(x.n ?? ''), target: String(x.target ?? ''), saved: String(x.saved ?? ''), months: String(x.months ?? '') })) : [],
     goal: Number.isFinite(+d.goal) ? +d.goal : 10,
   };
 }

@@ -17,7 +17,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Splash from './src/Splash';
 import CatIcon from './src/CatIcon';
 import Mood from './src/Mood';
-import { CATS, CHARGE_CATS, EMPTY, FOOD_KINDS, FOOD_PRESETS, catOf, demoState, eur, pct, sanitize, summary, uid } from './src/budget';
+import { CATS, CHARGE_CATS, EMPTY, FOOD_KINDS, FOOD_PRESETS, FUN_PRESETS, catOf, funPlan, demoState, eur, pct, sanitize, summary, uid } from './src/budget';
 
 const foodCat = (k) => CATS.find((c) => c.id === FOOD_KINDS[k].cat);
 
@@ -83,11 +83,12 @@ function Budget() {
   const add = (list) =>
     setState((st) => ({ ...st, [list]: [...st[list], list === 'charges' ? { id: uid(), n: '', a: '', cat: 'autre' } : { id: uid(), n: '', a: '' }] }));
   const addFood = (n, k) => setState((st) => ({ ...st, food: [...st.food, { id: uid(), n, a: '', k }] }));
+  const addFun = (n, target, months) => setState((st) => ({ ...st, fun: [...st.fun, { id: uid(), n, target: String(target), saved: '', months: String(months) }] }));
   const setFoodPer = (foodPer) => setState((st) => ({ ...st, foodPer }));
   const setGoal = (g) => setState((st) => ({ ...st, goal: Math.max(0, Math.min(100, Math.round(g))) }));
 
   const loadDemo = () => {
-    if ((state.incomes.length || state.charges.length || state.food.length) && !confirmDemo) {
+    if ((state.incomes.length || state.charges.length || state.food.length || state.fun.length) && !confirmDemo) {
       setConfirmDemo(true);
       return;
     }
@@ -273,7 +274,7 @@ function Budget() {
                 Épargner <Text style={s.strong}>{eur(sum.goalInfo.ep)}</Text> par mois, soit <Text style={s.strong}>{eur(sum.goalInfo.year)}</Text> par an.{'\n'}
                 {sum.goalInfo.ok ? (
                   <>
-                    <Text style={s.ok}>Objectif tenable</Text> : après épargne, il te reste {eur(sum.goalInfo.left)} pour vivre ({pct(sum.goalInfo.leftPct)} du revenu).
+                    <Text style={s.ok}>Objectif tenable</Text> : après épargne{sum.goalInfo.fun ? ' et cagnotte loisirs' : ''}, il te reste {eur(sum.goalInfo.left)} pour vivre ({pct(sum.goalInfo.leftPct)} du revenu).
                   </>
                 ) : (
                   <>
@@ -299,6 +300,74 @@ function Budget() {
                 </View>
               </View>
             ))}
+          </View>
+
+          {/* Cagnotte loisirs */}
+          <View style={s.section}>
+            <Text style={s.h2}>Cagnotte loisirs</Text>
+            <Text style={s.hint}>Mets de côté chaque mois pour tes projets plaisir (vacances, concerts, week-ends…) sans toucher à ton épargne.</Text>
+            <View style={{ gap: 12 }}>
+              {state.fun.length ? (
+                state.fun.map((f, idx) => {
+                  const pl = funPlan(f);
+                  const isNew = idx === state.fun.length - 1 && !!f.n && !f.saved;
+                  return (
+                    <View key={f.id} style={s.funItem}>
+                      <View style={s.row}>
+                        <CatIcon cat={catOf('loisirs')} size={40} dark={dark} radius={10} />
+                        <TextInput style={[s.input, { flex: 1 }]} value={f.n} onChangeText={(n) => update('fun', f.id, { n })} placeholder="Ex. Vacances" placeholderTextColor={p.mute} accessibilityLabel="Nom du projet" />
+                        <DeleteBtn s={s} onPress={() => remove('fun', f.id)} />
+                      </View>
+                      <View style={s.funFields}>
+                        <FunField s={s} p={p} label="Objectif" value={f.target} onChange={(target) => update('fun', f.id, { target })} autoFocus={isNew && !f.target} />
+                        <FunField s={s} p={p} label="Déjà de côté" value={f.saved} onChange={(saved) => update('fun', f.id, { saved })} />
+                        <FunField s={s} p={p} label="Dans (mois)" value={f.months} placeholder="1" int onChange={(months) => update('fun', f.id, { months })} />
+                      </View>
+                      <View style={[s.track, { height: 10 }]}>
+                        <View style={[s.trackFill, { width: `${Math.min(100, pl.pct)}%`, backgroundColor: '#2bb673' }]} />
+                      </View>
+                      <Text style={s.funRes}>
+                        {!pl.target ? (
+                          'Indique combien coûte ce projet.'
+                        ) : pl.done ? (
+                          <><Text style={s.ok}>Objectif atteint</Text> : profite !</>
+                        ) : (
+                          <><Text style={s.strong}>{eur(pl.monthly)}</Text> par mois pour être prêt en {pl.when} <Text style={{ color: p.mute }}>({pct(pl.pct)} déjà de côté)</Text></>
+                        )}
+                      </Text>
+                    </View>
+                  );
+                })
+              ) : (
+                <Empty s={s} text="Aucun projet pour l'instant. Choisis-en un ci-dessous." />
+              )}
+            </View>
+            <View style={s.chips}>
+              {[...FUN_PRESETS, ['Autre projet', '', '']].map(([n, target, months]) => (
+                <Pressable key={n} onPress={() => addFun(n === 'Autre projet' ? '' : n, target, months)} style={({ pressed }) => [s.chip, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={`Ajouter ${n}`}>
+                  <Text style={s.chipText}>+ {n}</Text>
+                </Pressable>
+              ))}
+            </View>
+
+            <View style={s.foodCard}>
+              <Text style={s.foodCardLabel}>À mettre de côté pour tes loisirs</Text>
+              <Text style={s.foodBig} adjustsFontSizeToFit numberOfLines={1}>{eur(sum.fun.monthly)}<Text style={s.foodSub}> /mois</Text></Text>
+              <Text style={s.foodSub}>soit {eur(sum.fun.year)} par an{sum.rev ? ` · ${pct(sum.fun.revPct)} du revenu` : ''}</Text>
+              <View style={{ marginTop: 12 }}>
+                {[['Reste à vivre', sum.rest], ['− Épargne visée', sum.ep], ['− Cagnotte loisirs', sum.fun.monthly]].map(([l, v]) => (
+                  <View key={l} style={s.legendRow}>
+                    <Text style={s.legendText}>{l}</Text>
+                    <Text style={s.legendVal}>{eur(v)}</Text>
+                  </View>
+                ))}
+                <View style={[s.legendRow, { borderBottomWidth: 0 }]}>
+                  <Text style={[s.legendText, { fontWeight: '700' }]}>Il te reste pour le quotidien</Text>
+                  <Text style={[s.legendVal, sum.fun.left < 0 && { color: p.bad }]}>{eur(sum.fun.left)}</Text>
+                </View>
+              </View>
+              {sum.fun.left < 0 && sum.rev > 0 && <Text style={[s.foodSub, { fontWeight: '700', marginTop: 8 }]}>Ça ne passe pas : repousse un projet de quelques mois ou baisse ton objectif d'épargne.</Text>}
+            </View>
           </View>
 
           {/* Pistes */}
@@ -362,6 +431,24 @@ function AmountInput({ s, p, value, onChange, autoFocus }) {
       keyboardType="decimal-pad"
       accessibilityLabel="Montant en euros"
     />
+  );
+}
+
+function FunField({ s, p, label, value, onChange, placeholder = '0 €', int, autoFocus }) {
+  return (
+    <View style={{ flex: 1, gap: 4 }}>
+      <Text style={s.funLabel}>{label}</Text>
+      <TextInput
+        autoFocus={autoFocus}
+        style={[s.input, { textAlign: 'right', fontVariant: ['tabular-nums'] }]}
+        value={value}
+        onChangeText={(t) => onChange(int ? t.replace(/[^0-9]/g, '').slice(0, 3) : t.replace(/[^0-9.,]/g, ''))}
+        placeholder={placeholder}
+        placeholderTextColor={p.mute}
+        keyboardType={int ? 'number-pad' : 'decimal-pad'}
+        accessibilityLabel={label}
+      />
+    </View>
   );
 }
 
@@ -509,6 +596,11 @@ const makeStyles = (p) =>
     foodCardLabel: { color: p.fink, fontSize: 14, fontWeight: '600' },
     foodBig: { color: p.fink, fontSize: 44, fontWeight: '800', letterSpacing: -1, marginTop: 2, fontVariant: ['tabular-nums'] },
     foodSub: { color: p.fink, fontSize: 15, marginTop: 2, fontVariant: ['tabular-nums'] },
+
+    funItem: { borderWidth: 1.5, borderColor: p.line, borderRadius: 14, padding: 12, gap: 10 },
+    funFields: { flexDirection: 'row', gap: 8 },
+    funLabel: { color: p.mute, fontSize: 12, fontWeight: '600' },
+    funRes: { color: p.ink, fontSize: 15, lineHeight: 22 },
 
     backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' },
     sheet: { backgroundColor: p.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 10 },

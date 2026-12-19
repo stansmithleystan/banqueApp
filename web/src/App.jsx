@@ -8,17 +8,18 @@ import Savings from './components/Savings'
 import Rule from './components/Rule'
 import Tips from './components/Tips'
 import Food from './components/Food'
+import Fun from './components/Fun'
 
 export default function App() {
   const [cover, setCover] = useState(true)
   const hideCover = useCallback(() => setCover(false), [])
-  const { state, status, update, remove, add, addFood, setFoodPer, setGoal, loadDemo } = useBudget()
+  const { state, status, update, remove, add, addFood, addFun, setFoodPer, setGoal, loadDemo } = useBudget()
   const sum = useMemo(() => summary(state), [state])
   const [focusId, setFocusId] = useState(null)
   const [confirmDemo, setConfirmDemo] = useState(false)
 
   const onDemo = () => {
-    if ((state.incomes.length || state.charges.length || state.food.length) && !confirmDemo) return setConfirmDemo(true)
+    if ((state.incomes.length || state.charges.length || state.food.length || state.fun.length) && !confirmDemo) return setConfirmDemo(true)
     setConfirmDemo(false)
     loadDemo()
   }
@@ -85,6 +86,15 @@ export default function App() {
           <Rule rule={sum.rule} />
         </div>
       </section>
+
+      <Fun
+        state={state}
+        sum={sum}
+        onChange={(id, patch) => update('fun', id, patch)}
+        onRemove={(id) => remove('fun', id)}
+        onAdd={(n, target, months) => setFocusId(addFun(n, target, months))}
+        focusId={focusId}
+      />
 
       <Tips tips={sum.tips} status={status} />
     </>
