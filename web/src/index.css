@@ -218,3 +218,14 @@ footer{color:var(--mute);font-size:13px;padding-top:24px}
  .fun-card{position:sticky;top:24px}
 }
 .fun-total{font-weight:700}
+
+/* ----- Annuler / rétablir / tout effacer ----- */
+.hero-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.hero-top h1{margin:0}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap}
+.tb{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:4px 12px;border-radius:19px;font-size:14px;
+ background:transparent;color:var(--fink);border:1.5px solid color-mix(in srgb,var(--fink) 35%,transparent)}
+.tb:disabled{opacity:.35;cursor:default}
+.tb.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.float-tb{position:fixed;right:16px;bottom:calc(16px + var(--safe-b));z-index:6;background:var(--field);border:1.5px solid var(--ink);border-radius:26px;padding:5px;box-shadow:3px 3px 0 var(--ink);animation:pop .3s both}
+.toolbar.compact .tb{width:44px;height:44px;padding:0;justify-content:center;border-radius:50%;color:var(--fink)}

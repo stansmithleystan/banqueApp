@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { EMPTY, demoState, sanitize, uid } from '@shared/budget'
+import { apply, initHistory, redo, undo } from '@shared/history'
 
 const KEY = 'budget-v1'
 
@@ -14,7 +15,9 @@ function load() {
 
 /** État du budget, enregistré dans le navigateur. */
 export function useBudget() {
-  const [state, setState] = useState(load)
+  const [hist, setHist] = useState(() => initHistory(load()))
+  const state = hist.present
+  const setState = (fn, key = null) => setHist((h) => apply(h, fn, key))
   const [status, setStatus] = useState('Tes données sont enregistrées dans ce navigateur.')
 
   useEffect(() => {
@@ -31,7 +34,10 @@ export function useBudget() {
 
   const actions = {
     update: (list, id, patch) =>
-      setState((st) => ({ ...st, [list]: st[list].map((x) => (x.id === id ? { ...x, ...patch } : x)) })),
+      setState(
+        (st) => ({ ...st, [list]: st[list].map((x) => (x.id === id ? { ...x, ...patch } : x)) }),
+        `${list}:${id}:${Object.keys(patch).join()}`,
+      ),
     remove: (list, id) => setState((st) => ({ ...st, [list]: st[list].filter((x) => x.id !== id) })),
     add: (list) => {
       const item = list === 'charges' ? { id: uid(), n: '', a: '', cat: 'autre' } : { id: uid(), n: '', a: '' }
@@ -49,9 +55,12 @@ export function useBudget() {
       return item.id
     },
     setFoodPer: (foodPer) => setState((st) => ({ ...st, foodPer })),
-    setGoal: (g) => setState((st) => ({ ...st, goal: Math.max(0, Math.min(100, Math.round(+g || 0))) })),
+    setGoal: (g) => setState((st) => ({ ...st, goal: Math.max(0, Math.min(100, Math.round(+g || 0))) }), 'goal'),
     loadDemo: () => setState((st) => demoState(st.goal)),
+    reset: () => setState(() => EMPTY),
+    undo: () => setHist(undo),
+    redo: () => setHist(redo),
   }
 
-  return { state, status, ...actions }
+  return { state, status, canUndo: hist.past.length > 0, canRedo: hist.future.length > 0, ...actions }
 }

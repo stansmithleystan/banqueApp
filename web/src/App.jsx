@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { eur, summary } from '@shared/budget'
 import { useBudget } from './hooks/useBudget'
 import Cover from './components/Cover'
@@ -13,13 +13,28 @@ import Fun from './components/Fun'
 export default function App() {
   const [cover, setCover] = useState(true)
   const hideCover = useCallback(() => setCover(false), [])
-  const { state, status, update, remove, add, addFood, addFun, setFoodPer, setGoal, loadDemo } = useBudget()
+  const { state, status, canUndo, canRedo, undo, redo, reset, update, remove, add, addFood, addFun, setFoodPer, setGoal, loadDemo } = useBudget()
   const sum = useMemo(() => summary(state), [state])
   const [focusId, setFocusId] = useState(null)
   const [confirmDemo, setConfirmDemo] = useState(false)
 
+  const hasData = !!(state.incomes.length || state.charges.length || state.food.length || state.fun.length)
+  const h = { canUndo, canRedo, undo, redo, reset, canReset: hasData }
+
+  // Raccourcis ⌘Z / Ctrl+Z et ⇧⌘Z / Ctrl+Y (hors champs de saisie, qui gardent leur propre annulation)
+  useEffect(() => {
+    const onKey = (e) => {
+      if (!(e.metaKey || e.ctrlKey) || e.target.closest?.('input, select, textarea')) return
+      const k = e.key.toLowerCase()
+      if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo() }
+      else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); redo() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [undo, redo])
+
   const onDemo = () => {
-    if ((state.incomes.length || state.charges.length || state.food.length || state.fun.length) && !confirmDemo) return setConfirmDemo(true)
+    if (hasData && !confirmDemo) return setConfirmDemo(true)
     setConfirmDemo(false)
     loadDemo()
   }
@@ -28,7 +43,7 @@ export default function App() {
     <>
       {cover && <Cover onDone={hideCover} />}
 
-      <Hero sum={sum} />
+      <Hero sum={sum} h={h} />
 
       <main className="forms">
         <div className="wrap">

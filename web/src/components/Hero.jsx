@@ -3,8 +3,9 @@ import { eur, pct } from '@shared/budget'
 import { color } from '../color'
 import CatIcon from './CatIcon'
 import Mood from './Mood'
+import Toolbar from './Toolbar'
 
-export default function Hero({ sum }) {
+export default function Hero({ sum, h }) {
   const bigRef = useRef(null)
   const [mini, setMini] = useState(false)
 
@@ -22,10 +23,19 @@ export default function Hero({ sum }) {
         <strong className="num">{eur(sum.rest)}</strong>
       </div>
 
+      {mini && (h.canUndo || h.canRedo) && (
+        <div className="float-tb">
+          <Toolbar h={h} compact />
+        </div>
+      )}
+
       <header className="hero">
         <div className="wrap">
           <div>
-            <h1>Mon budget du mois</h1>
+            <div className="hero-top">
+              <h1>Mon budget du mois</h1>
+              <Toolbar h={h} />
+            </div>
             <div style={{ fontSize: 14 }}>Reste à vivre</div>
             <div className="big num" ref={bigRef} aria-live="polite">{eur(sum.rest)}</div>
             <div className="sub num">{sum.rev ? `${pct(sum.rp)} de ton revenu` : 'Saisis ton revenu'}</div>

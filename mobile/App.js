@@ -17,6 +17,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Splash from './src/Splash';
 import CatIcon from './src/CatIcon';
 import Mood from './src/Mood';
+import { apply, initHistory, redo, undo } from './src/history';
+import { Redo2, RotateCcw, Undo2 } from 'lucide-react-native';
 import { CATS, CHARGE_CATS, EMPTY, FOOD_KINDS, FOOD_PRESETS, FUN_PRESETS, catOf, funPlan, demoState, eur, pct, sanitize, summary, uid } from './src/budget';
 
 const foodCat = (k) => CATS.find((c) => c.id === FOOD_KINDS[k].cat);
@@ -48,7 +50,11 @@ function Budget() {
   const s = useMemo(() => makeStyles(p), [dark]);
   const insets = useSafeAreaInsets();
 
-  const [state, setState] = useState(EMPTY);
+  const [hist, setHist] = useState(() => initHistory(EMPTY));
+  const state = hist.present;
+  const setState = (fn, key = null) => setHist((h) => apply(h, fn, key));
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [showFloat, setShowFloat] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [status, setStatus] = useState('Chargement…');
   const [pickerFor, setPickerFor] = useState(null);
@@ -57,7 +63,7 @@ function Budget() {
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
-      .then((raw) => raw && setState(sanitize(JSON.parse(raw))))
+      .then((raw) => raw && setHist(initHistory(sanitize(JSON.parse(raw)))))
       .catch(() => {})
       .finally(() => {
         setLoaded(true);
@@ -78,23 +84,37 @@ function Budget() {
   const sum = useMemo(() => summary(state), [state]);
 
   const update = (list, id, patch) =>
-    setState((st) => ({ ...st, [list]: st[list].map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
+    setState((st) => ({ ...st, [list]: st[list].map((x) => (x.id === id ? { ...x, ...patch } : x)) }), `${list}:${id}:${Object.keys(patch).join()}`);
   const remove = (list, id) => setState((st) => ({ ...st, [list]: st[list].filter((x) => x.id !== id) }));
   const add = (list) =>
     setState((st) => ({ ...st, [list]: [...st[list], list === 'charges' ? { id: uid(), n: '', a: '', cat: 'autre' } : { id: uid(), n: '', a: '' }] }));
   const addFood = (n, k) => setState((st) => ({ ...st, food: [...st.food, { id: uid(), n, a: '', k }] }));
   const addFun = (n, target, months) => setState((st) => ({ ...st, fun: [...st.fun, { id: uid(), n, target: String(target), saved: '', months: String(months) }] }));
   const setFoodPer = (foodPer) => setState((st) => ({ ...st, foodPer }));
-  const setGoal = (g) => setState((st) => ({ ...st, goal: Math.max(0, Math.min(100, Math.round(g))) }));
+  const setGoal = (g) => setState((st) => ({ ...st, goal: Math.max(0, Math.min(100, Math.round(g))) }), 'goal');
 
   const loadDemo = () => {
-    if ((state.incomes.length || state.charges.length || state.food.length || state.fun.length) && !confirmDemo) {
+    if (hasData && !confirmDemo) {
       setConfirmDemo(true);
       return;
     }
     setConfirmDemo(false);
     setState((st) => demoState(st.goal));
   };
+
+  const hasData = !!(state.incomes.length || state.charges.length || state.food.length || state.fun.length);
+  useEffect(() => {
+    if (!confirmReset) return;
+    const t = setTimeout(() => setConfirmReset(false), 4000);
+    return () => clearTimeout(t);
+  }, [confirmReset]);
+  const onReset = () => {
+    if (!confirmReset) return setConfirmReset(true);
+    setConfirmReset(false);
+    setState(() => EMPTY);
+  };
+  const canUndo = hist.past.length > 0;
+  const canRedo = hist.future.length > 0;
 
   return (
     <SafeAreaView style={[s.root, { backgroundColor: p.field }]} edges={['top']}>
@@ -106,10 +126,20 @@ function Budget() {
           contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
+          scrollEventThrottle={100}
+          onScroll={(e) => {
+            const on = e.nativeEvent.contentOffset.y > 420;
+            if (on !== showFloat) setShowFloat(on);
+          }}
         >
           {/* Hero */}
           <View style={s.hero}>
             <Text style={s.heroTitle}>Mon budget du mois</Text>
+            <View style={s.toolbar}>
+              <ToolBtn s={s} p={p} icon={Undo2} label="Annuler" disabled={!canUndo} onPress={() => setHist(undo)} />
+              <ToolBtn s={s} p={p} icon={Redo2} label="Rétablir" disabled={!canRedo} onPress={() => setHist(redo)} />
+              <ToolBtn s={s} p={p} icon={RotateCcw} label={confirmReset ? 'Sûr ? Tout effacer' : 'Tout effacer'} danger={confirmReset} disabled={!hasData} onPress={onReset} />
+            </View>
             <Text style={s.heroLabel}>Reste à vivre</Text>
             <Text style={s.big} adjustsFontSizeToFit numberOfLines={1}>{eur(sum.rest)}</Text>
             <Text style={s.sub}>{sum.rev ? `${pct(sum.rp)} de ton revenu` : 'Saisis ton revenu'}</Text>
@@ -384,6 +414,13 @@ function Budget() {
         </ScrollView>
       </KeyboardAvoidingView>
 
+      {showFloat && (canUndo || canRedo) && (
+        <View style={[s.float, { bottom: insets.bottom + 16 }]}>
+          <ToolBtn s={s} p={p} icon={Undo2} label="Annuler" compact disabled={!canUndo} onPress={() => setHist(undo)} />
+          <ToolBtn s={s} p={p} icon={Redo2} label="Rétablir" compact disabled={!canRedo} onPress={() => setHist(redo)} />
+        </View>
+      )}
+
       <CategoryPicker
         s={s}
         dark={dark}
@@ -431,6 +468,24 @@ function AmountInput({ s, p, value, onChange, autoFocus }) {
       keyboardType="decimal-pad"
       accessibilityLabel="Montant en euros"
     />
+  );
+}
+
+function ToolBtn({ s, p, icon: Icon, label, onPress, disabled, danger, compact }) {
+  const color = danger ? '#fff' : p.fink;
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      hitSlop={4}
+      style={({ pressed }) => [s.tb, compact && s.tbCompact, danger && s.tbDanger, disabled && { opacity: 0.35 }, pressed && { opacity: 0.6 }]}
+    >
+      <Icon size={18} color={color} strokeWidth={2.4} />
+      {!compact && <Text style={[s.tbText, { color }]}>{label}</Text>}
+    </Pressable>
   );
 }
 
@@ -597,6 +652,12 @@ const makeStyles = (p) =>
     foodBig: { color: p.fink, fontSize: 44, fontWeight: '800', letterSpacing: -1, marginTop: 2, fontVariant: ['tabular-nums'] },
     foodSub: { color: p.fink, fontSize: 15, marginTop: 2, fontVariant: ['tabular-nums'] },
 
+    toolbar: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: -6, marginBottom: 18 },
+    tb: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 38, paddingHorizontal: 12, borderRadius: 19, borderWidth: 1.5, borderColor: p.fink + '59' },
+    tbCompact: { width: 44, height: 44, paddingHorizontal: 0, justifyContent: 'center', borderRadius: 22 },
+    tbDanger: { backgroundColor: p.bad, borderColor: p.bad },
+    tbText: { fontSize: 14, fontWeight: '600' },
+    float: { position: 'absolute', right: 16, flexDirection: 'row', gap: 6, padding: 5, borderRadius: 27, backgroundColor: p.field, borderWidth: 1.5, borderColor: p.ink, shadowColor: p.ink, shadowOffset: { width: 3, height: 3 }, shadowOpacity: 1, shadowRadius: 0 },
     funItem: { borderWidth: 1.5, borderColor: p.line, borderRadius: 14, padding: 12, gap: 10 },
     funFields: { flexDirection: 'row', gap: 8 },
     funLabel: { color: p.mute, fontSize: 12, fontWeight: '600' },
