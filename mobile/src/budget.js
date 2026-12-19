@@ -1,19 +1,27 @@
 // Logique métier du budget, indépendante de l'interface.
 
 export const CATS = [
-  { id: 'logement', n: 'Logement', c: '#0b0b0b', t: 'besoin' },
-  { id: 'energie', n: 'Énergie & eau', c: '#3d3d3d', t: 'besoin' },
-  { id: 'transport', n: 'Transport', c: '#5e5e5e', t: 'besoin' },
-  { id: 'alim', n: 'Courses', c: '#7a7a7a', t: 'besoin' },
-  { id: 'assur', n: 'Assurances & santé', c: '#959595', t: 'besoin' },
-  { id: 'credit', n: 'Crédits', c: '#c4231b', t: 'besoin' },
-  { id: 'telecom', n: 'Téléphone & internet', c: '#2e6f8e', t: 'besoin' },
-  { id: 'abos', n: 'Abonnements', c: '#6f5bd6', t: 'envie' },
-  { id: 'loisirs', n: 'Loisirs & sorties', c: '#d98a1f', t: 'envie' },
-  { id: 'autre', n: 'Autres', c: '#b0a99f', t: 'envie' },
+  { id: 'logement', n: 'Logement', c: '#0b0b0b', t: 'besoin', i: 'House' },
+  { id: 'energie', n: 'Énergie & eau', c: '#3d3d3d', t: 'besoin', i: 'Zap' },
+  { id: 'transport', n: 'Transport', c: '#5e5e5e', t: 'besoin', i: 'TrainFront' },
+  { id: 'alim', n: 'Courses', c: '#7a7a7a', t: 'besoin', i: 'ShoppingCart' },
+  { id: 'assur', n: 'Assurances & santé', c: '#959595', t: 'besoin', i: 'ShieldPlus' },
+  { id: 'credit', n: 'Crédits', c: '#c4231b', t: 'besoin', i: 'Landmark' },
+  { id: 'telecom', n: 'Téléphone & internet', c: '#2e6f8e', t: 'besoin', i: 'Smartphone' },
+  { id: 'abos', n: 'Abonnements', c: '#6f5bd6', t: 'envie', i: 'Repeat' },
+  { id: 'loisirs', n: 'Loisirs & sorties', c: '#d98a1f', t: 'envie', i: 'PartyPopper' },
+  { id: 'autre', n: 'Autres', c: '#b0a99f', t: 'envie', i: 'Tag' },
 ];
 
 export const REST_COLOR = '#2bb673';
+export const REST_ICON = 'PiggyBank';
+
+// Couleur lisible (noir ou blanc) sur une tuile de la couleur donnée
+export const onColor = (hex) => {
+  const n = parseInt(hex.slice(1), 16);
+  const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return lum > 0.5 ? '#0b0b0b' : '#ffffff';
+};
 
 export const catOf = (id) => CATS.find((c) => c.id === id) || CATS[CATS.length - 1];
 
@@ -62,8 +70,8 @@ export function summary(state) {
   else if (rp < 25) verdict = `Il te reste ${eur(rest)} par mois. Correct — mets de côté dès le début du mois pour épargner vraiment.`;
   else verdict = `Il te reste ${eur(rest)} par mois. Belle marge : automatise un virement d'épargne le jour de ta paie.`;
 
-  const segs = CATS.filter((c) => by[c.id]).map((c) => ({ n: c.n, c: c.c, v: by[c.id] }));
-  if (rest > 0) segs.push({ n: 'Reste à vivre', c: REST_COLOR, v: rest });
+  const segs = CATS.filter((c) => by[c.id]).map((c) => ({ id: c.id, n: c.n, c: c.c, i: c.i, v: by[c.id] }));
+  if (rest > 0) segs.push({ id: 'reste', n: 'Reste à vivre', c: REST_COLOR, i: REST_ICON, v: rest });
   const base = Math.max(rev, chg) || 1;
   const bar = segs.map((s) => ({ ...s, w: (s.v / base) * 100 }));
   const legend = [...segs].sort((a, b) => b.v - a.v).map((s) => ({ ...s, p: (s.v / (rev || base)) * 100 }));

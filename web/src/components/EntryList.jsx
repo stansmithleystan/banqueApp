@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { CATS } from '@shared/budget'
+import { CATS, catOf } from '@shared/budget'
+import CatIcon from './CatIcon'
 
 const GROUPS = [['besoin', 'Besoins'], ['envie', 'Envies']]
 const cleanAmount = (v) => v.replace(/[^0-9.,\s]/g, '')
@@ -23,6 +24,7 @@ export default function EntryList({ items, withCategory, placeholder, empty, onC
     <div className="rows" ref={listRef}>
       {items.map((it) => (
         <div key={it.id} className={withCategory ? 'row chg' : 'row inc'} data-id={it.id}>
+          {withCategory && <CatIcon cat={catOf(it.cat)} size={40} />}
           <input
             value={it.n}
             onChange={(e) => onChange(it.id, { n: e.target.value })}

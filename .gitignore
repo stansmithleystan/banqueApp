@@ -10,3 +10,7 @@ web-build/
 .DS_Store
 *.log
 .env*.local
+
+# Builds natifs
+*.ipa
+mobile/build/

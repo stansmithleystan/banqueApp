@@ -15,6 +15,7 @@ import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-
 import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Splash from './src/Splash';
+import CatIcon from './src/CatIcon';
 import { CATS, EMPTY, catOf, demoState, eur, pct, sanitize, summary, uid } from './src/budget';
 
 const STORAGE_KEY = 'budget-v1';
@@ -124,7 +125,7 @@ function Budget() {
               sum.legend.map((seg) => (
                 <View key={seg.n} style={s.legendRow}>
                   <View style={s.legendName}>
-                    <View style={[s.sw, { backgroundColor: fixColor(seg.c, dark) }]} />
+                    <CatIcon cat={seg} size={22} dark={dark} />
                     <Text style={s.legendText} numberOfLines={1}>{seg.n}</Text>
                   </View>
                   <Text style={s.legendVal}>{eur(seg.v)} · {pct(seg.p)}</Text>
@@ -162,12 +163,12 @@ function Budget() {
                 return (
                   <View key={c.id} style={s.chargeCard}>
                     <View style={s.row}>
+                      <CatIcon cat={cat} size={40} dark={dark} radius={10} />
                       <TextInput style={[s.input, { flex: 1 }]} value={c.n} onChangeText={(n) => update('charges', c.id, { n })} placeholder="Ex. Loyer" placeholderTextColor={p.mute} accessibilityLabel="Nom de la charge" />
                       <AmountInput s={s} p={p} value={c.a} onChange={(a) => update('charges', c.id, { a })} />
                       <DeleteBtn s={s} onPress={() => remove('charges', c.id)} />
                     </View>
                     <Pressable style={s.catBtn} onPress={() => setPickerFor(c.id)} accessibilityRole="button" accessibilityLabel={`Catégorie : ${cat.n}. Changer`}>
-                      <View style={[s.sw, { backgroundColor: fixColor(cat.c, dark) }]} />
                       <Text style={s.catText}>{cat.n}</Text>
                       <Text style={s.chev}>▾</Text>
                     </Pressable>
@@ -339,7 +340,7 @@ function CategoryPicker({ s, dark, visible, current, onPick, onClose, bottom }) 
         <Text style={[s.h2, { marginBottom: 8 }]}>Catégorie</Text>
         {CATS.map((c) => (
           <Pressable key={c.id} style={({ pressed }) => [s.sheetRow, pressed && { opacity: 0.6 }]} onPress={() => onPick(c.id)} accessibilityRole="button" accessibilityState={{ selected: c.id === current }}>
-            <View style={[s.sw, { backgroundColor: fixColor(c.c, dark) }]} />
+            <CatIcon cat={c} size={30} dark={dark} />
             <Text style={[s.sheetText, c.id === current && { fontWeight: '700' }]}>{c.n}</Text>
             <Text style={s.sheetTag}>{c.t === 'besoin' ? 'Besoin' : 'Envie'}</Text>
             {c.id === current && <Text style={s.sheetCheck}>✓</Text>}
@@ -365,7 +366,7 @@ const makeStyles = (p) =>
     barTitle: { color: p.fink, fontSize: 14, fontWeight: '600' },
     bar: { flexDirection: 'row', height: 22, borderRadius: 6, overflow: 'hidden', backgroundColor: p.fink + '1f', marginTop: 6, marginBottom: 14 },
     legendRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: p.fink + '2e' },
-    legendName: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
+    legendName: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
     legendText: { color: p.fink, fontSize: 14, flexShrink: 1 },
     legendVal: { color: p.fink, fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] },
     sw: { width: 11, height: 11, borderRadius: 3, marginRight: 8 },
@@ -381,7 +382,7 @@ const makeStyles = (p) =>
     x: { width: 44, height: 46, borderRadius: 10, borderWidth: 1.5, borderColor: p.line, alignItems: 'center', justifyContent: 'center' },
     xText: { color: p.mute, fontSize: 22, lineHeight: 24 },
     chargeCard: { gap: 6, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: p.line },
-    catBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', minHeight: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: p.soft, borderWidth: 1, borderColor: p.line },
+    catBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', marginLeft: 48, minHeight: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: p.soft, borderWidth: 1, borderColor: p.line },
     catText: { color: p.ink, fontSize: 14 },
     chev: { color: p.mute, fontSize: 12, marginLeft: 6 },
 
@@ -421,7 +422,7 @@ const makeStyles = (p) =>
     sheet: { backgroundColor: p.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 10 },
     grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: p.line, marginBottom: 12 },
     sheetRow: { flexDirection: 'row', alignItems: 'center', minHeight: 48, borderBottomWidth: 1, borderBottomColor: p.line },
-    sheetText: { color: p.ink, fontSize: 16, flex: 1 },
+    sheetText: { color: p.ink, fontSize: 16, flex: 1, marginLeft: 12 },
     sheetTag: { color: p.mute, fontSize: 13, marginRight: 10 },
     sheetCheck: { color: p.ink, fontSize: 18, fontWeight: '700' },
   });

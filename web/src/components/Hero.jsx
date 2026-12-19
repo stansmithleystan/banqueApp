@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { eur, pct } from '@shared/budget'
 import { color } from '../color'
+import CatIcon from './CatIcon'
 
 export default function Hero({ sum }) {
   const bigRef = useRef(null)
@@ -45,7 +46,7 @@ export default function Hero({ sum }) {
               {sum.legend.length ? (
                 sum.legend.map((s) => (
                   <div key={s.n}>
-                    <span><span className="sw" style={{ background: color(s.c) }} />{s.n}</span>
+                    <span><CatIcon cat={s} size={22} />{s.n}</span>
                     <b className="num">{eur(s.v)} · {pct(s.p)}</b>
                   </div>
                 ))

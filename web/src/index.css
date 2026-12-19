@@ -153,3 +153,10 @@ footer{color:var(--mute);font-size:13px;padding-top:24px}
 @keyframes load{from{transform:scaleX(0)}}
 .cover small{display:block;font-size:13px;font-weight:600;margin-top:10px}
 @media (prefers-reduced-motion:reduce){.card3d{transform:rotateX(10deg) rotateY(-18deg)}.ctrack i{animation:load 3s linear forwards!important}}
+
+/* ----- Icônes de catégorie ----- */
+.caticon{display:inline-grid;place-items:center;flex:none;border-radius:6px;vertical-align:middle}
+.legend span:first-child{display:flex;align-items:center;gap:8px}
+.row.chg{grid-template-columns:40px minmax(0,1fr) 96px 44px}
+.row.chg .caticon{border-radius:10px}
+@media (min-width:600px){.row.chg{grid-template-columns:40px minmax(0,1.4fr) minmax(0,1fr) 104px 44px}}
