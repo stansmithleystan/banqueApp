@@ -1,7 +1,7 @@
-import { House, Landmark, PartyPopper, PiggyBank, Repeat, ShieldPlus, ShoppingCart, Smartphone, Tag, TrainFront, Zap } from 'lucide-react'
+import { House, Landmark, PartyPopper, PiggyBank, Repeat, ShieldPlus, ShoppingCart, Smartphone, Tag, TrainFront, UtensilsCrossed, Zap } from 'lucide-react'
 import { onColor } from '@shared/budget'
 
-const ICONS = { House, Landmark, PartyPopper, PiggyBank, Repeat, ShieldPlus, ShoppingCart, Smartphone, Tag, TrainFront, Zap }
+const ICONS = { House, Landmark, PartyPopper, PiggyBank, Repeat, ShieldPlus, ShoppingCart, Smartphone, Tag, TrainFront, UtensilsCrossed, Zap }
 
 /** Tuile carrée de la couleur de la catégorie, avec son icône. */
 export default function CatIcon({ cat, size = 20 }) {

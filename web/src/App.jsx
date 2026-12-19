@@ -7,17 +7,18 @@ import EntryList from './components/EntryList'
 import Savings from './components/Savings'
 import Rule from './components/Rule'
 import Tips from './components/Tips'
+import Food from './components/Food'
 
 export default function App() {
   const [cover, setCover] = useState(true)
   const hideCover = useCallback(() => setCover(false), [])
-  const { state, status, update, remove, add, setGoal, loadDemo } = useBudget()
+  const { state, status, update, remove, add, addFood, setFoodPer, setGoal, loadDemo } = useBudget()
   const sum = useMemo(() => summary(state), [state])
   const [focusId, setFocusId] = useState(null)
   const [confirmDemo, setConfirmDemo] = useState(false)
 
   const onDemo = () => {
-    if ((state.incomes.length || state.charges.length) && !confirmDemo) return setConfirmDemo(true)
+    if ((state.incomes.length || state.charges.length || state.food.length) && !confirmDemo) return setConfirmDemo(true)
     setConfirmDemo(false)
     loadDemo()
   }
@@ -49,7 +50,7 @@ export default function App() {
 
           <section>
             <h2>Charges mensuelles</h2>
-            <p className="hint">Loyer, factures, abonnements, crédits, courses… Choisis une catégorie pour chaque charge.</p>
+            <p className="hint">Loyer, factures, abonnements, crédits… Choisis une catégorie pour chaque charge. La bouffe a sa section juste en dessous.</p>
             <EntryList
               withCategory
               items={state.charges}
@@ -63,10 +64,20 @@ export default function App() {
               <button className="ghost" onClick={() => setFocusId(add('charges'))}>+ Ajouter une charge</button>
               <button className="ghost" onClick={onDemo}>{confirmDemo ? 'Remplacer mes données ?' : 'Charger un exemple'}</button>
             </div>
-            <div className="tot"><span>Total charges</span><span className="num">{eur(sum.chg)}</span></div>
+            <div className="tot"><span>Total charges fixes</span><span className="num">{eur(sum.fixed)}</span></div>
           </section>
         </div>
       </main>
+
+      <Food
+        state={state}
+        sum={sum}
+        onChange={(id, patch) => update('food', id, patch)}
+        onRemove={(id) => remove('food', id)}
+        onAdd={(n, k) => setFocusId(addFood(n, k))}
+        setPer={setFoodPer}
+        focusId={focusId}
+      />
 
       <section className="save">
         <div className="wrap">

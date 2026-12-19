@@ -16,7 +16,9 @@ import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Splash from './src/Splash';
 import CatIcon from './src/CatIcon';
-import { CATS, EMPTY, catOf, demoState, eur, pct, sanitize, summary, uid } from './src/budget';
+import { CATS, CHARGE_CATS, EMPTY, FOOD_KINDS, FOOD_PRESETS, catOf, demoState, eur, pct, sanitize, summary, uid } from './src/budget';
+
+const foodCat = (k) => CATS.find((c) => c.id === FOOD_KINDS[k].cat);
 
 const STORAGE_KEY = 'budget-v1';
 const MINT = '#b8f5d0';
@@ -79,10 +81,12 @@ function Budget() {
   const remove = (list, id) => setState((st) => ({ ...st, [list]: st[list].filter((x) => x.id !== id) }));
   const add = (list) =>
     setState((st) => ({ ...st, [list]: [...st[list], list === 'charges' ? { id: uid(), n: '', a: '', cat: 'autre' } : { id: uid(), n: '', a: '' }] }));
+  const addFood = (n, k) => setState((st) => ({ ...st, food: [...st.food, { id: uid(), n, a: '', k }] }));
+  const setFoodPer = (foodPer) => setState((st) => ({ ...st, foodPer }));
   const setGoal = (g) => setState((st) => ({ ...st, goal: Math.max(0, Math.min(100, Math.round(g))) }));
 
   const loadDemo = () => {
-    if ((state.incomes.length || state.charges.length) && !confirmDemo) {
+    if ((state.incomes.length || state.charges.length || state.food.length) && !confirmDemo) {
       setConfirmDemo(true);
       return;
     }
@@ -156,7 +160,7 @@ function Budget() {
           </Section>
 
           {/* Charges */}
-          <Section s={s} title="Charges mensuelles" hint="Loyer, factures, abonnements, crédits, courses… Choisis une catégorie pour chaque charge.">
+          <Section s={s} title="Charges mensuelles" hint="Loyer, factures, abonnements, crédits… Choisis une catégorie pour chaque charge. La bouffe a sa section juste en dessous.">
             {state.charges.length ? (
               state.charges.map((c) => {
                 const cat = catOf(c.cat);
@@ -182,8 +186,69 @@ function Budget() {
               <Btn s={s} ghost label="+ Ajouter une charge" onPress={() => add('charges')} />
               <Btn s={s} ghost label={confirmDemo ? 'Remplacer mes données ?' : 'Charger un exemple'} onPress={loadDemo} />
             </View>
-            <Total s={s} label="Total charges" value={eur(sum.chg)} />
+            <Total s={s} label="Total charges fixes" value={eur(sum.fixed)} />
           </Section>
+
+          {/* Bouffe */}
+          <View style={[s.section, s.foodSection]}>
+            <View style={s.foodHead}>
+              <Text style={[s.h2, { marginBottom: 0 }]}>Bouffe</Text>
+              <Seg s={s} value={state.foodPer} onChange={setFoodPer} options={[['sem', 'Par semaine'], ['mois', 'Par mois']]} label="Période de saisie" />
+            </View>
+            <Text style={s.hint}>Courses, cantine, restos, livraisons… Montants {state.foodPer === 'mois' ? 'par mois' : 'par semaine'}. Indique si c'est à la maison ou dehors.</Text>
+            <View style={{ gap: 8 }}>
+              {state.food.length ? (
+                state.food.map((f) => (
+                  <View key={f.id} style={s.chargeCard}>
+                    <View style={s.row}>
+                      <CatIcon cat={foodCat(f.k)} size={40} dark={dark} radius={10} />
+                      <TextInput style={[s.input, { flex: 1 }]} value={f.n} onChangeText={(n) => update('food', f.id, { n })} placeholder="Ex. Courses" placeholderTextColor={p.mute} accessibilityLabel="Dépense de bouffe" />
+                      <AmountInput s={s} p={p} value={f.a} onChange={(a) => update('food', f.id, { a })} autoFocus={!f.a && !!f.n && f.id === state.food[state.food.length - 1].id} />
+                      <DeleteBtn s={s} onPress={() => remove('food', f.id)} />
+                    </View>
+                    <View style={{ marginLeft: 48 }}>
+                      <Seg s={s} small value={f.k} onChange={(k) => update('food', f.id, { k })} options={Object.entries(FOOD_KINDS).map(([k, v]) => [k, v.short])} label="Où" />
+                    </View>
+                  </View>
+                ))
+              ) : (
+                <Empty s={s} text="Rien pour l'instant. Ajoute tes courses, ta cantine, tes restos…" />
+              )}
+            </View>
+            <View style={s.chips}>
+              {[...FOOD_PRESETS, ['Autre', 'maison', '']].map(([n, k, name = n]) => (
+                <Pressable key={n} onPress={() => addFood(name, k)} style={({ pressed }) => [s.chip, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={`Ajouter ${n}`}>
+                  <Text style={s.chipText}>+ {n}</Text>
+                </Pressable>
+              ))}
+            </View>
+
+            <View style={s.foodCard}>
+              <Text style={s.foodCardLabel}>Ta bouffe par mois</Text>
+              <Text style={s.foodBig} adjustsFontSizeToFit numberOfLines={1}>{eur(sum.food.month)}</Text>
+              <Text style={s.foodSub}>soit {eur(sum.food.week)} par semaine · {eur(sum.food.day)} par jour</Text>
+              <View style={[s.bar, { marginTop: 14 }]}>
+                {sum.food.month > 0 && (
+                  <>
+                    <View style={{ width: `${(sum.food.maison / sum.food.month) * 100}%`, backgroundColor: foodCat('maison').c }} />
+                    <View style={{ width: `${(sum.food.dehors / sum.food.month) * 100}%`, backgroundColor: foodCat('dehors').c }} />
+                  </>
+                )}
+              </View>
+              <View style={s.legendRow}>
+                <View style={s.legendName}><CatIcon cat={foodCat('maison')} size={22} dark={dark} /><Text style={s.legendText}>À la maison</Text></View>
+                <Text style={s.legendVal}>{eur(sum.food.maison)}</Text>
+              </View>
+              <View style={s.legendRow}>
+                <View style={s.legendName}><CatIcon cat={foodCat('dehors')} size={22} dark={dark} /><Text style={s.legendText}>Dehors</Text></View>
+                <Text style={s.legendVal}>{eur(sum.food.dehors)}{sum.food.month ? ` · ${pct(sum.food.dehorsPct)}` : ''}</Text>
+              </View>
+              <View style={[s.legendRow, { borderBottomWidth: 0 }]}>
+                <Text style={s.legendText}>Part de ton revenu</Text>
+                <Text style={s.legendVal}>{sum.rev ? pct(sum.food.revPct) : '—'}</Text>
+              </View>
+            </View>
+          </View>
 
           {/* Épargne + 50/30/20 */}
           <View style={s.soft}>
@@ -283,9 +348,10 @@ function Section({ s, title, hint, children }) {
   );
 }
 
-function AmountInput({ s, p, value, onChange }) {
+function AmountInput({ s, p, value, onChange, autoFocus }) {
   return (
     <TextInput
+      autoFocus={autoFocus}
       style={[s.input, s.amount]}
       value={value}
       onChangeText={(t) => onChange(t.replace(/[^0-9.,]/g, ''))}
@@ -294,6 +360,18 @@ function AmountInput({ s, p, value, onChange }) {
       keyboardType="decimal-pad"
       accessibilityLabel="Montant en euros"
     />
+  );
+}
+
+function Seg({ s, value, onChange, options, label, small }) {
+  return (
+    <View style={s.seg} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      {options.map(([v, t]) => (
+        <Pressable key={v} onPress={() => onChange(v)} style={[s.segBtn, small && { minHeight: 32 }, value === v && s.segOn]} accessibilityRole="radio" accessibilityState={{ selected: value === v }}>
+          <Text style={[s.segText, value === v && s.segTextOn]}>{t}</Text>
+        </Pressable>
+      ))}
+    </View>
   );
 }
 
@@ -338,7 +416,7 @@ function CategoryPicker({ s, dark, visible, current, onPick, onClose, bottom }) 
       <View style={[s.sheet, { paddingBottom: bottom + 16 }]}>
         <View style={s.grabber} />
         <Text style={[s.h2, { marginBottom: 8 }]}>Catégorie</Text>
-        {CATS.map((c) => (
+        {CHARGE_CATS.map((c) => (
           <Pressable key={c.id} style={({ pressed }) => [s.sheetRow, pressed && { opacity: 0.6 }]} onPress={() => onPick(c.id)} accessibilityRole="button" accessibilityState={{ selected: c.id === current }}>
             <CatIcon cat={c} size={30} dark={dark} />
             <Text style={[s.sheetText, c.id === current && { fontWeight: '700' }]}>{c.n}</Text>
@@ -417,6 +495,18 @@ const makeStyles = (p) =>
     tipTitle: { color: p.ink, fontSize: 16, fontWeight: '600', marginBottom: 4 },
     tipText: { color: p.mute, fontSize: 15, lineHeight: 22 },
     footer: { color: p.mute, fontSize: 13, marginTop: 24 },
+
+    foodSection: { borderTopWidth: 1.5, borderTopColor: p.line },
+    foodHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 8 },
+    seg: { flexDirection: 'row', alignSelf: 'flex-start', borderWidth: 1.5, borderColor: p.line, borderRadius: 12, padding: 3, gap: 3 },
+    segBtn: { minHeight: 36, paddingHorizontal: 12, borderRadius: 9, justifyContent: 'center' },
+    segOn: { backgroundColor: p.ink },
+    segText: { color: p.mute, fontSize: 14, fontWeight: '600' },
+    segTextOn: { color: p.bg },
+    foodCard: { marginTop: 20, backgroundColor: p.field, borderRadius: 16, borderWidth: 1.5, borderColor: p.line, padding: 18 },
+    foodCardLabel: { color: p.fink, fontSize: 14, fontWeight: '600' },
+    foodBig: { color: p.fink, fontSize: 44, fontWeight: '800', letterSpacing: -1, marginTop: 2, fontVariant: ['tabular-nums'] },
+    foodSub: { color: p.fink, fontSize: 15, marginTop: 2, fontVariant: ['tabular-nums'] },
 
     backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' },
     sheet: { backgroundColor: p.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 10 },

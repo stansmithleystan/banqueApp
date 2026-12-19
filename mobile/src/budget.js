@@ -4,14 +4,30 @@ export const CATS = [
   { id: 'logement', n: 'Logement', c: '#0b0b0b', t: 'besoin', i: 'House' },
   { id: 'energie', n: 'Énergie & eau', c: '#3d3d3d', t: 'besoin', i: 'Zap' },
   { id: 'transport', n: 'Transport', c: '#5e5e5e', t: 'besoin', i: 'TrainFront' },
-  { id: 'alim', n: 'Courses', c: '#7a7a7a', t: 'besoin', i: 'ShoppingCart' },
+  { id: 'alim', n: 'Courses', c: '#7a7a7a', t: 'besoin', i: 'ShoppingCart', food: true },
   { id: 'assur', n: 'Assurances & santé', c: '#959595', t: 'besoin', i: 'ShieldPlus' },
   { id: 'credit', n: 'Crédits', c: '#c4231b', t: 'besoin', i: 'Landmark' },
   { id: 'telecom', n: 'Téléphone & internet', c: '#2e6f8e', t: 'besoin', i: 'Smartphone' },
   { id: 'abos', n: 'Abonnements', c: '#6f5bd6', t: 'envie', i: 'Repeat' },
+  { id: 'resto', n: 'Restos & livraisons', c: '#e0613a', t: 'envie', i: 'UtensilsCrossed', food: true },
   { id: 'loisirs', n: 'Loisirs & sorties', c: '#d98a1f', t: 'envie', i: 'PartyPopper' },
   { id: 'autre', n: 'Autres', c: '#b0a99f', t: 'envie', i: 'Tag' },
 ];
+
+// Catégories choisissables pour une charge : la bouffe a sa propre section.
+export const CHARGE_CATS = CATS.filter((c) => !c.food);
+
+// Bouffe : « maison » (courses) compte en besoin, « dehors » (restos, livraisons) en envie.
+export const FOOD_KINDS = {
+  maison: { cat: 'alim', n: 'À la maison', short: 'Maison' },
+  dehors: { cat: 'resto', n: 'Dehors', short: 'Dehors' },
+};
+export const FOOD_PRESETS = [
+  ['Courses', 'maison'], ['Marché', 'maison'], ['Boulangerie', 'maison'],
+  ['Cantine / déj', 'dehors'], ['Restos', 'dehors'], ['Livraison', 'dehors'], ['Cafés & snacks', 'dehors'],
+];
+export const WEEKS_PER_MONTH = 52 / 12;
+const kindOf = (k) => (k === 'dehors' ? 'dehors' : 'maison');
 
 export const REST_COLOR = '#2bb673';
 export const REST_ICON = 'PiggyBank';
@@ -45,20 +61,31 @@ export const eur = (v) => {
 
 export const pct = (v) => `${String(Math.round(v * 10) / 10).replace('.', ',')}\u00a0%`;
 
-export const EMPTY = { incomes: [], charges: [], goal: 10 };
+export const EMPTY = { incomes: [], charges: [], food: [], foodPer: 'sem', goal: 10 };
+
+// Montant mensuel d'une ligne de bouffe selon la période choisie
+export const foodMonthly = (state, item) => num(item.a) * (state.foodPer === 'mois' ? 1 : WEEKS_PER_MONTH);
 
 export function totals(state) {
   const rev = state.incomes.reduce((s, i) => s + num(i.a), 0);
-  const chg = state.charges.reduce((s, i) => s + num(i.a), 0);
+  const fixed = state.charges.reduce((s, i) => s + num(i.a), 0);
   const by = {};
   state.charges.forEach((c) => {
     by[c.cat] = (by[c.cat] || 0) + num(c.a);
   });
-  return { rev, chg, rest: rev - chg, by };
+  const food = { maison: 0, dehors: 0 };
+  (state.food || []).forEach((f) => {
+    food[kindOf(f.k)] += foodMonthly(state, f);
+  });
+  Object.entries(food).forEach(([k, v]) => {
+    if (v) by[FOOD_KINDS[k].cat] = (by[FOOD_KINDS[k].cat] || 0) + v;
+  });
+  const chg = fixed + food.maison + food.dehors;
+  return { rev, chg, fixed, food, rest: rev - chg, by };
 }
 
 export function summary(state) {
-  const { rev, chg, rest, by } = totals(state);
+  const { rev, chg, fixed, food, rest, by } = totals(state);
   const goal = Math.max(0, Math.min(100, +state.goal || 0));
   const ep = (rev * goal) / 100;
   const rp = rev ? (rest / rev) * 100 : 0;
@@ -85,14 +112,25 @@ export function summary(state) {
   const envie = CATS.filter((c) => c.t === 'envie').reduce((s, c) => s + (by[c.id] || 0), 0);
   const rule = [
     ['Besoins (logement, factures, courses, crédits…)', besoin, 50, true],
-    ['Envies (abonnements, loisirs, autres)', envie, 30, true],
+    ['Envies (restos, abonnements, loisirs…)', envie, 30, true],
     ['Épargne visée', ep, 20, false],
   ].map(([n, v, t, isMax]) => {
     const p = rev ? (v / rev) * 100 : 0;
     return { n, p, t, good: rev ? (isMax ? p <= t : p >= t) : null };
   });
 
-  return { rev, chg, rest, rp, goal, ep, verdict, bar, legend, goalInfo, rule, tips: tips(rev, by, rest) };
+  const foodTotal = food.maison + food.dehors;
+  const foodInfo = {
+    month: foodTotal,
+    week: foodTotal / WEEKS_PER_MONTH,
+    day: (foodTotal * 12) / 365,
+    maison: food.maison,
+    dehors: food.dehors,
+    dehorsPct: foodTotal ? (food.dehors / foodTotal) * 100 : 0,
+    revPct: rev ? (foodTotal / rev) * 100 : 0,
+  };
+
+  return { rev, chg, fixed, rest, rp, goal, ep, verdict, bar, legend, goalInfo, rule, food: foodInfo, tips: tips(rev, by, rest) };
 }
 
 export function tips(rev, by, rest) {
@@ -105,6 +143,9 @@ export function tips(rev, by, rest) {
   if (by.credit && rev && share('credit') > 35) t.push(['Crédits trop lourds', "Tes crédits dépassent 35 % du revenu. Un conseiller ou la Banque de France peut t'aider à faire le point."]);
   if (by.loisirs) t.push(['Plafonne tes sorties', 'Fixe une enveloppe loisirs hebdomadaire en liquide ou sur une carte dédiée pour ne pas déborder.']);
   t.push(['Paie-toi en premier', "Programme un virement automatique vers ton livret le jour de ta paie : ce qui n'est pas sur le compte courant ne se dépense pas."]);
+  const foodTot = (by.alim || 0) + (by.resto || 0);
+  if (by.resto && by.resto > (by.alim || 0)) t.push(['Plus de restos que de courses', `Tu dépenses ${eur(by.resto)}/mois en restos et livraisons, plus qu'en courses. Cuisiner en avance le dimanche (batch cooking) divise souvent la note par trois.`]);
+  if (rev && foodTot / rev > 0.2) t.push(['Bouffe au-dessus de 20 %', `La bouffe pèse ${pct((foodTot / rev) * 100)} de ton revenu. Marques distributeur, vrac et menus de la semaine aident à faire baisser la note.`]);
   t.push(['Courses : liste et budget fixe', 'Une liste et un budget fixe par semaine réduisent les achats impulsifs, souvent de 10 à 20 %.']);
   if (rest < 0) t.unshift(["Priorité : revenir à l'équilibre", 'Classe tes charges de la plus élevée à la plus basse et cherche d\'abord à réduire les deux plus grosses.']);
   return t.slice(0, 6);
@@ -119,18 +160,39 @@ export function demoState(goal = 10) {
     ],
     charges: [
       ['Loyer + charges', '650', 'logement'], ['Électricité', '55', 'energie'], ['Navigo', '86', 'transport'],
-      ['Courses', '280', 'alim'], ['Assurance habitation', '15', 'assur'], ['Mutuelle', '35', 'assur'],
+      ['Assurance habitation', '15', 'assur'], ['Mutuelle', '35', 'assur'],
       ['Forfait mobile', '20', 'telecom'], ['Box internet', '30', 'telecom'], ['Streaming vidéo', '14', 'abos'],
-      ['Musique', '11', 'abos'], ['Salle de sport', '30', 'abos'], ['Sorties & restos', '120', 'loisirs'],
+      ['Musique', '11', 'abos'], ['Salle de sport', '30', 'abos'], ['Sorties', '70', 'loisirs'],
     ].map(([n, a, cat]) => ({ id: uid(), n, a, cat })),
+    foodPer: 'sem',
+    food: [
+      ['Courses', '50', 'maison'], ['Marché', '10', 'maison'], ['Cantine / déj', '15', 'dehors'], ['Livraison', '12', 'dehors'],
+    ].map(([n, a, k]) => ({ id: uid(), n, a, k })),
   };
 }
 
 export function sanitize(d) {
   if (!d || typeof d !== 'object') return EMPTY;
+  const hadFood = Array.isArray(d.food);
+  let foodPer = d.foodPer === 'mois' || !hadFood ? 'mois' : 'sem';
+  let charges = Array.isArray(d.charges) ? d.charges.map((x) => ({ id: x.id || uid(), n: String(x.n ?? ''), a: String(x.a ?? ''), cat: catOf(x.cat).id })) : [];
+  const food = hadFood ? d.food.map((x) => ({ id: x.id || uid(), n: String(x.n ?? ''), a: String(x.a ?? ''), k: kindOf(x.k) })) : [];
+  // Anciennes données : les charges « Courses » / « Restos » passent dans la section Bouffe.
+  const moved = charges.filter((c) => catOf(c.cat).food);
+  if (moved.length) {
+    charges = charges.filter((c) => !catOf(c.cat).food);
+    const div = foodPer === 'mois' ? 1 : WEEKS_PER_MONTH;
+    moved.forEach((c) => {
+      const a = num(c.a) ? String(Math.round((num(c.a) / div) * 100) / 100).replace('.', ',') : c.a;
+      food.push({ id: c.id, n: c.n, a, k: c.cat === 'resto' ? 'dehors' : 'maison' });
+    });
+  }
+  if (!hadFood && !food.length) foodPer = 'sem';
   return {
     incomes: Array.isArray(d.incomes) ? d.incomes.map((x) => ({ id: x.id || uid(), n: String(x.n ?? ''), a: String(x.a ?? '') })) : [],
-    charges: Array.isArray(d.charges) ? d.charges.map((x) => ({ id: x.id || uid(), n: String(x.n ?? ''), a: String(x.a ?? ''), cat: catOf(x.cat).id })) : [],
+    charges,
+    food,
+    foodPer,
     goal: Number.isFinite(+d.goal) ? +d.goal : 10,
   };
 }

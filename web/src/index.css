@@ -160,3 +160,30 @@ footer{color:var(--mute);font-size:13px;padding-top:24px}
 .row.chg{grid-template-columns:40px minmax(0,1fr) 96px 44px}
 .row.chg .caticon{border-radius:10px}
 @media (min-width:600px){.row.chg{grid-template-columns:40px minmax(0,1.4fr) minmax(0,1fr) 104px 44px}}
+
+/* ----- Bouffe ----- */
+.food{border-top:1.5px solid var(--line)}
+.food .wrap{display:grid;gap:24px;padding-block:28px}
+.food-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.food-head h2{margin:0}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{min-height:38px;padding:4px 12px;border:0;border-radius:9px;background:transparent;color:var(--mute);font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.row.fd{grid-template-columns:40px minmax(0,1fr) 104px 44px}
+.row.fd .kind{grid-column:2/-1;order:3;justify-self:start}
+.row.fd .kind button{min-height:34px}
+.quick{margin-top:14px}
+.food-card{background:var(--field);color:var(--fink);border:1.5px solid var(--line);border-radius:16px;padding:20px;align-self:start}
+.food-card>span{font-size:14px;font-weight:600}
+.food-card strong{display:block;font-size:48px;font-weight:700;letter-spacing:-.02em;margin-top:4px}
+.food-card p{margin:4px 0 0;font-size:15px}
+.food-card .legend{color:var(--fink)}
+.fbar{margin-top:16px}
+@media (min-width:600px){
+ .row.fd{grid-template-columns:40px minmax(0,1.4fr) auto 120px 44px}
+ .row.fd .kind{grid-column:auto;order:0}
+}
+@media (min-width:900px){
+ .food .wrap{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:48px;padding-block:48px}
+ .food-card{position:sticky;top:24px}
+}

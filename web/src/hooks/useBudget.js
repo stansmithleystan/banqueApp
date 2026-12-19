@@ -38,6 +38,12 @@ export function useBudget() {
       setState((st) => ({ ...st, [list]: [...st[list], item] }))
       return item.id
     },
+    addFood: (n = '', k = 'maison') => {
+      const item = { id: uid(), n, a: '', k }
+      setState((st) => ({ ...st, food: [...st.food, item] }))
+      return item.id
+    },
+    setFoodPer: (foodPer) => setState((st) => ({ ...st, foodPer })),
     setGoal: (g) => setState((st) => ({ ...st, goal: Math.max(0, Math.min(100, Math.round(+g || 0))) })),
     loadDemo: () => setState((st) => demoState(st.goal)),
   }

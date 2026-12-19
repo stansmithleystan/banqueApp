@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { CATS, catOf } from '@shared/budget'
+import { CHARGE_CATS, catOf } from '@shared/budget'
 import CatIcon from './CatIcon'
 
 const GROUPS = [['besoin', 'Besoins'], ['envie', 'Envies']]
@@ -38,7 +38,7 @@ export default function EntryList({ items, withCategory, placeholder, empty, onC
             <select className="cat" value={it.cat} onChange={(e) => onChange(it.id, { cat: e.target.value })} aria-label="Catégorie">
               {GROUPS.map(([t, label]) => (
                 <optgroup key={t} label={label}>
-                  {CATS.filter((c) => c.t === t).map((c) => <option key={c.id} value={c.id}>{c.n}</option>)}
+                  {CHARGE_CATS.filter((c) => c.t === t).map((c) => <option key={c.id} value={c.id}>{c.n}</option>)}
                 </optgroup>
               ))}
             </select>
